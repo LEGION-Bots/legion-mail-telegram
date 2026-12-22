@@ -243,3 +243,7 @@ the version in `pyproject.toml`, or the job fails before building. Version numbe
 taken back, so a typo must never reach a publish.
 
 Credential: organization secret `PIPY_TOKEN`.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

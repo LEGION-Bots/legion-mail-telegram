@@ -226,3 +226,7 @@ Release 的 tag（去掉开头的 `v`）必须等于 `pyproject.toml` 里的 ver
 PyPI 的版本号收不回来，所以打错号绝不能走到发布。
 
 凭据：组织级 secret `PIPY_TOKEN`。
+
+## 许可证
+
+MIT，见 [LICENSE](LICENSE)。
