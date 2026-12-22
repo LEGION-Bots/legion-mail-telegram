@@ -8,7 +8,6 @@ import json
 from legion_mail_telegram.poller import Poller, build_item
 from legion_mail_telegram.store import State
 from legion_mail_telegram.telegram import TelegramError
-
 from tests.fake_telegram import FakeTelegram, make_update
 
 
@@ -76,8 +75,12 @@ def test_photo_takes_largest():
 def test_attachment_too_big_is_unavailable():
     fake = FakeTelegram()
     upd = make_update(
-        document={"file_id": "BIGFILE", "file_name": "huge.bin", "mime_type": "x/y",
-                  "file_size": 5 * 1024 * 1024}
+        document={
+            "file_id": "BIGFILE",
+            "file_name": "huge.bin",
+            "mime_type": "x/y",
+            "file_size": 5 * 1024 * 1024,
+        }
     )
     item = build_item(upd, fake)
     a = item["attachments"][0]

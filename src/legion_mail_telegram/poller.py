@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import base64
 import threading
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from .store import State
@@ -28,7 +28,7 @@ def _b64_len(n: int) -> int:
 
 
 def _rfc3339(ts: int) -> str:
-    return datetime.fromtimestamp(int(ts), tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.fromtimestamp(int(ts), tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _media_sources(msg: dict[str, Any]) -> list[dict[str, Any]]:
@@ -83,9 +83,7 @@ def _unavailable(
     }
 
 
-def _collect_attachments(
-    msg: dict[str, Any], client: TelegramClient | None
-) -> list[dict[str, Any]]:
+def _collect_attachments(msg: dict[str, Any], client: TelegramClient | None) -> list[dict[str, Any]]:
     """把消息里的媒体逐个换出字节（poll 那一刻换 —— 上游的 file_id 会过期）。
 
     失败 / 超限 ⇒ `unavailable`，**不整批失败、不静默丢**。
@@ -103,8 +101,11 @@ def _collect_attachments(
         if client is None:
             out.append(
                 _unavailable(
-                    file_id, "没装 Telegram 客户端（离线建 item）", filename=filename,
-                    mime=mime, file_size=file_size,
+                    file_id,
+                    "没装 Telegram 客户端（离线建 item）",
+                    filename=filename,
+                    mime=mime,
+                    file_size=file_size,
                 )
             )
             continue
@@ -114,7 +115,9 @@ def _collect_attachments(
                 _unavailable(
                     file_id,
                     f"附件太大：file_size={file_size}（base64 后超过 4 MiB 上限）",
-                    filename=filename, mime=mime, file_size=file_size,
+                    filename=filename,
+                    mime=mime,
+                    file_size=file_size,
                 )
             )
             continue
@@ -128,7 +131,10 @@ def _collect_attachments(
         except TelegramError as e:
             out.append(
                 _unavailable(
-                    file_id, f"拿不到文件：{e.detail}", filename=filename, mime=mime,
+                    file_id,
+                    f"拿不到文件：{e.detail}",
+                    filename=filename,
+                    mime=mime,
                     file_size=file_size,
                 )
             )
@@ -140,7 +146,9 @@ def _collect_attachments(
                 _unavailable(
                     file_id,
                     f"附件太大：{len(data)} 字节（base64 后 {len(b64)} > 4 MiB 上限）",
-                    filename=filename, mime=mime, file_size=file_size,
+                    filename=filename,
+                    mime=mime,
+                    file_size=file_size,
                 )
             )
             continue

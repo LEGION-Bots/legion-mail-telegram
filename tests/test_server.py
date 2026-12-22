@@ -11,7 +11,6 @@ from legion_mail_telegram.poller import Poller
 from legion_mail_telegram.server import App, build_server
 from legion_mail_telegram.store import State
 from legion_mail_telegram.telegram import TelegramError
-
 from tests.fake_telegram import FakeTelegram, make_update
 
 
@@ -174,33 +173,25 @@ def test_send_not_ready_is_error(tmp_path):
 
 
 def test_send_wrong_domain_is_fatal(tmp_path):
-    is_err, payload = _call(
-        build_server(_app(tmp_path)), "mail_send", _send_args(to="999@weixin.local")
-    )
+    is_err, payload = _call(build_server(_app(tmp_path)), "mail_send", _send_args(to="999@weixin.local"))
     assert is_err is True
     assert payload["kind"] == "fatal"
 
 
 def test_send_non_integer_chat_id_is_fatal(tmp_path):
-    is_err, payload = _call(
-        build_server(_app(tmp_path)), "mail_send", _send_args(to="bob@telegram.local")
-    )
+    is_err, payload = _call(build_server(_app(tmp_path)), "mail_send", _send_args(to="bob@telegram.local"))
     assert is_err is True
     assert payload["kind"] == "fatal"
 
 
 def test_send_empty_message_id_is_fatal(tmp_path):
-    is_err, payload = _call(
-        build_server(_app(tmp_path)), "mail_send", _send_args(message_id="")
-    )
+    is_err, payload = _call(build_server(_app(tmp_path)), "mail_send", _send_args(message_id=""))
     assert is_err is True
     assert payload["kind"] == "fatal"
 
 
 def test_send_empty_text_and_no_attachments_is_fatal(tmp_path):
-    is_err, payload = _call(
-        build_server(_app(tmp_path)), "mail_send", _send_args(text="")
-    )
+    is_err, payload = _call(build_server(_app(tmp_path)), "mail_send", _send_args(text=""))
     assert is_err is True
     assert payload["kind"] == "fatal"
 

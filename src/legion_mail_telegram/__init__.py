@@ -6,6 +6,6 @@
 状态：默认 `~/.legion-mail-telegram/state.json`，可用 `LEGION_MAIL_TELEGRAM_STATE` 改。
 """
 
-from .server import CHANNEL, App, build_server, app_from_env
+from .server import CHANNEL, App, app_from_env, build_server
 
 __all__ = ["CHANNEL", "App", "build_server", "app_from_env"]

@@ -21,8 +21,9 @@ from __future__ import annotations
 import json
 import os
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
@@ -68,9 +69,7 @@ class App:
     ) -> None:
         self.token = (token or "").strip()
         self.state = state
-        self.client = client if client is not None else (
-            TelegramClient(self.token) if self.token else None
-        )
+        self.client = client if client is not None else (TelegramClient(self.token) if self.token else None)
         self._me_ttl = me_ttl
         self._me_cache: tuple[float, dict[str, Any]] | None = None
         self.poller: Poller | None = None
@@ -177,16 +176,12 @@ class App:
         atts = list(attachments or [])
         body = text or ""
         if not body.strip() and not atts:
-            raise TelegramError(
-                "text 和 attachments 都是空的 —— 没什么可发的", kind="fatal"
-            )
+            raise TelegramError("text 和 attachments 都是空的 —— 没什么可发的", kind="fatal")
 
         first_msg: dict[str, Any] | None = None
 
         if body.strip():
-            first_msg = self.client.send_message(
-                chat_id, body, reply_to_message_id=reply_to
-            )
+            first_msg = self.client.send_message(chat_id, body, reply_to_message_id=reply_to)
 
         for a in atts:
             path = a.get("path")
@@ -218,9 +213,7 @@ class App:
     def start_poller(self, *, long_poll_secs: int = 25) -> None:
         if self.client is None or self.poller is not None:
             return
-        self.poller = Poller(
-            self.client, self.state, long_poll_secs=long_poll_secs
-        )
+        self.poller = Poller(self.client, self.state, long_poll_secs=long_poll_secs)
         self.poller.start()
 
     def stop_poller(self) -> None:
@@ -260,7 +253,6 @@ def _parse_reply_to(reply_to_ext: str | None) -> int | None:
 
 
 # ───────────────────────── MCP 接线 ─────────────────────────
-
 
 
 def _call(fn: Callable[[], CallToolResult]) -> CallToolResult:

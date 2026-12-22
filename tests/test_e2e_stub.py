@@ -15,7 +15,6 @@ from legion_mail_telegram.poller import Poller
 from legion_mail_telegram.server import App, build_server
 from legion_mail_telegram.store import State
 from legion_mail_telegram.telegram import TelegramClient
-
 from tests.test_server import _call
 
 

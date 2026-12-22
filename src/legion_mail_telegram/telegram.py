@@ -62,11 +62,7 @@ class TelegramClient:
         http: httpx.Client | None = None,
     ) -> None:
         self.token = token
-        self.base = (
-            base_url
-            or os.environ.get("LEGION_MAIL_TELEGRAM_API_BASE")
-            or API_BASE
-        ).rstrip("/")
+        self.base = (base_url or os.environ.get("LEGION_MAIL_TELEGRAM_API_BASE") or API_BASE).rstrip("/")
         self._timeout = timeout
         self._http = http or httpx.Client(timeout=timeout)
 
@@ -83,9 +79,7 @@ class TelegramClient:
         try:
             data = resp.json()
         except ValueError as e:
-            raise TelegramError(
-                f"{method} 回了非 JSON（HTTP {resp.status_code}）", kind="retryable"
-            ) from e
+            raise TelegramError(f"{method} 回了非 JSON（HTTP {resp.status_code}）", kind="retryable") from e
         return self._unwrap(method, data, resp.status_code)
 
     def _multipart(
@@ -97,17 +91,13 @@ class TelegramClient:
         timeout: float,
     ) -> Any:
         try:
-            resp = self._http.post(
-                self._url(method), data=fields, files=files, timeout=timeout
-            )
+            resp = self._http.post(self._url(method), data=fields, files=files, timeout=timeout)
         except httpx.HTTPError as e:
             raise TelegramError(f"{method} 网络错误：{e}", kind="retryable") from e
         try:
             data = resp.json()
         except ValueError as e:
-            raise TelegramError(
-                f"{method} 回了非 JSON（HTTP {resp.status_code}）", kind="retryable"
-            ) from e
+            raise TelegramError(f"{method} 回了非 JSON（HTTP {resp.status_code}）", kind="retryable") from e
         return self._unwrap(method, data, resp.status_code)
 
     @staticmethod
@@ -142,9 +132,7 @@ class TelegramClient:
                 code=code,
             )
         if code == 429:
-            raise TelegramError(
-                f"429 限流：{desc}", kind="retryable", code=code, retry_after=retry_after
-            )
+            raise TelegramError(f"429 限流：{desc}", kind="retryable", code=code, retry_after=retry_after)
         if code and code >= 500:
             raise TelegramError(f"Telegram {code}：{desc}", kind="retryable", code=code)
         raise TelegramError(f"{method} 被拒（{code}）：{desc}", kind="fatal", code=code)
@@ -179,9 +167,7 @@ class TelegramClient:
         except httpx.HTTPError as e:
             raise TelegramError(f"下载 {file_path} 网络错误：{e}", kind="retryable") from e
         if resp.status_code != 200:
-            raise TelegramError(
-                f"下载 {file_path} 失败（HTTP {resp.status_code}）", kind="retryable"
-            )
+            raise TelegramError(f"下载 {file_path} 失败（HTTP {resp.status_code}）", kind="retryable")
         return resp.content
 
     # ───────────────────────── 写 ─────────────────────────

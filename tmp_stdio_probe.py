@@ -1,6 +1,10 @@
-import asyncio, json, os, sys
+import asyncio
+import os
+import sys
+
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+
 
 async def main():
     env = dict(os.environ)
@@ -23,5 +27,6 @@ async def main():
                 print("poll isError:", res.is_error, "text:", res.content[0].text)
             except Exception as e:
                 print("poll raised:", type(e).__name__, e)
+
 
 asyncio.run(main())
