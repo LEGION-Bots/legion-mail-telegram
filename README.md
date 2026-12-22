@@ -1,105 +1,245 @@
 # legion-mail-telegram
 
-**Telegram Bot 作为 legion 的一条 MCP 投递通道。**
+**Connect a Telegram bot to legion as a mail channel — over MCP.**
 
-满足 legion 的「MCP 邮件通道」契约（`legion` 仓 `docs/plans/1229-mcp-mail-channel.md` / #1229）的
-一个 MCP server（stdio）。装进 legion 的 MCP 面板 → 填 bot token → 它就成了 `telegram` 通道，
-legion 侧 **0 行改动**。
+English | [中文](README.zh-CN.md)
 
-## 四个工具
+`legion-mail-telegram` is a small MCP server (stdio). Installed in legion's MCP settings with a
+Telegram bot token, it shows up in legion as a `telegram` channel: messages people send to your bot
+become incoming mail, and replies go back out through the same bot.
 
-| 工具 | 入参 | 返回 |
+It needs **no changes to legion itself**: it implements the four fixed tools legion expects from any
+mail-channel MCP server — `mail_status`, `mail_identity`, `mail_poll`, `mail_send`.
+
+## What is legion?
+
+legion is an agent platform. Its mail system exchanges messages with the outside world through
+*channels*, and a channel can be an MCP server offering four tools with fixed names. This package is
+such a server for Telegram. The contract itself — the four tool names and the guarantees listed
+below — lives in the legion repository at `docs/plans/1229-mcp-mail-channel.md`.
+
+## Install
+
+You need [uv](https://docs.astral.sh/uv/) on the machine. The first start downloads the package.
+
+Get a bot token from [@BotFather](https://t.me/BotFather) in Telegram: send `/newbot`, choose a
+display name and a username (it must end in `bot`), then copy the token it replies with
+(`1234567890:AA...`).
+
+Add this server as an MCP server. Generic JSON form:
+
+```json
+{
+  "mcpServers": {
+    "telegram": {
+      "command": "uvx",
+      "args": ["legion-mail-telegram"],
+      "env": {
+        "TELEGRAM_BOT_TOKEN": "1234567890:AA-your-bot-token"
+      }
+    }
+  }
+}
+```
+
+In legion's MCP panel, install with the same three fields: command `uvx`, argument
+`legion-mail-telegram`, environment `TELEGRAM_BOT_TOKEN=<your token>`. To keep the token out of the
+config file, put it in a secrets file (one line, the token only) and reference it as
+`TELEGRAM_BOT_TOKEN=${secret:telegram_bot_token}` — the same way legion's other private MCP servers
+are configured.
+
+After the server starts, open your bot in Telegram (`@<the username you chose>`) and send it a
+message. It should show up in legion as incoming mail from `<chat_id>@telegram.local`, and a reply
+from legion should arrive in the same chat.
+
+> The token is your bot's password: it belongs in the MCP server's environment, never in tool
+> arguments. If it leaks, revoke it with `/revoke` in @BotFather and update the environment.
+
+### Configuration
+
+| Environment variable | Required | Meaning |
 |---|---|---|
-| `mail_status` | `{}` | `{"ready", "channel", "detail", "need"?}` |
-| `mail_identity` | `{}` | `{"identity"}`（`bot<id>`，从 `getMe` 现算） |
-| `mail_poll` | `{"cursor"}` | `{"items": [InboundItem], "next_cursor"}` |
-| `mail_send` | `{"message_id", "to", "subject", "text", "reply_to_ext"?, "attachments"?}` | `{"external_id", "sent_at"}` |
+| `TELEGRAM_BOT_TOKEN` | yes | Token from @BotFather. |
+| `LEGION_MAIL_TELEGRAM_STATE` | no | Path of the state file (local queue, cursor, send receipts). Default `~/.legion-mail-telegram/state.json`. |
+| `LEGION_MAIL_TELEGRAM_API_BASE` | no | Override for `https://api.telegram.org`; only used by tests (points at a local stub). |
 
-失败时 `isError: true`，`content[0].text` = `{"kind": "not_ready|retryable|fatal", "detail", "need"?}`。
-成功时 `content[0].text` = 上表那段 JSON。
+## The four tools
 
-## 配置（MCP 面板里填）
-
-| 环境变量 | 必填 | 说明 |
+| Tool | Arguments | Returns |
 |---|---|---|
-| `TELEGRAM_BOT_TOKEN` | ✅ | @BotFather 给的 token。**凭据不进工具参数** —— 走 MCP 配置的 env |
-| `LEGION_MAIL_TELEGRAM_STATE` | | 状态文件（本地队 + 游标 + 幂等表）。默认 `~/.legion-mail-telegram/state.json` |
-| `LEGION_MAIL_TELEGRAM_API_BASE` | | 只在测试里用（指到本地 stub）。默认 `https://api.telegram.org` |
+| `mail_status` | none | `{"ready", "channel", "detail", "need"?}` — can we send and receive right now? `channel` is always `"telegram"`. |
+| `mail_identity` | none | `{"identity"}` — the stable account id, `bot<id>` (bot id from Telegram's `getMe`). |
+| `mail_poll` | `{"cursor"}` (`""` the first time) | `{"items": [InboundItem, ...], "next_cursor"}` |
+| `mail_send` | `{"message_id", "to", "subject"?, "text"?, "reply_to_ext"?, "attachments"?}` | `{"external_id", "sent_at"}` — the delivery receipt |
 
-本地跑：
+On success, `content[0].text` is the JSON shown above. On failure, the tool returns
+`isError: true` and `content[0].text` is `{"kind": "not_ready" | "retryable" | "fatal", "detail", "need"?}`.
 
-```bash
-uv sync
-TELEGRAM_BOT_TOKEN=123:abc uv run legion-mail-telegram   # stdio MCP server
+### Inbound item
+
+```json
+{
+  "external_id": "tg:9100560193:2",
+  "from": "9100560193@telegram.local",
+  "from_name": "@someone",
+  "subject": "",
+  "text": "hello",
+  "timestamp": "2026-12-22T05:46:05Z",
+  "reply_to": "1",
+  "attachments": [
+    {
+      "external_ref": "AgACAgEAAxkBAA...",
+      "bytes": {"kind": "base64", "data": "..."},
+      "filename": "photo.jpg",
+      "mime": "image/jpeg",
+      "transcript": null
+    }
+  ],
+  "raw": {"...": "the original Telegram message object"}
+}
 ```
 
-## 地址
+An attachment whose bytes could not be fetched (too large, download failed) is still listed, as
+`"bytes": {"kind": "unavailable", "reason": "...", "upstream": {"file_id": "...", "file_size": "..."}}` —
+the whole message is never dropped because one file failed.
 
-- 入站：`<chat_id>@telegram.local`（群组 chat_id 是负数，`-100123@telegram.local` 合法）
-- `external_id`：`tg:<chat_id>:<message_id>`（入站、出站回执同一个形状）
+### Sending
 
-## 游标怎么设计（契约义务 4）
+- `to` must be `<chat_id>@telegram.local`. Group chat ids are negative (`-100123@telegram.local`).
+- `reply_to_ext` is the Telegram `message_id` as a string (e.g. `"2"`), not a full `external_id`.
+- `attachments` is a list of `{"path": "/abs/path", "name": "optional filename"}`. Each attachment is
+  sent as a Telegram document (the file lands in the chat as a file, not as an inline photo).
+  Files must exist on the machine running the server.
+- If both `text` and `attachments` are given, the text goes first as one message, then one message
+  per attachment. The receipt (`external_id`, `sent_at`) points at the first message sent.
+- The result is **idempotent per `message_id`**: sending the same `message_id` again returns the
+  stored receipt and does not call Telegram.
 
-**cursor 是本地队列里的序号（`seq`，十进制字符串），不是 Telegram 的 `update_id`。**
+## Addresses and ids
 
-```
-getUpdates(offset = 上一个 update_id + 1)     ← 后台线程，25s 长轮询
-   ↓ 收到 update → 转成 InboundItem → 落进 state.json 的队列（seq 递增）→ 才推进 offset
-mail_poll(cursor) → 队里 seq > cursor 的一批（最多 50 条）→ next_cursor = 这批最后一条的 seq
-```
-
-- `mail_poll` 返回那一刻**不销毁任何东西** —— legion 拿同一个 cursor 重拉，得到同一批
-  （重复靠 legion 那边的 `(channel, external_id)` 唯一索引吃掉）。
-- legion 下一次传来的 `cursor` 是它**已落库**的位置 ⇒ 我们才把 `seq <= cursor` 的清掉。
-- `mail_poll` **不阻塞**（不调网络）—— 队里没有就立刻回 `{"items": [], "next_cursor": 原样}`。
-
-## 四条义务落在哪
-
-| 义务 | 落点 |
+| Thing | Shape |
 |---|---|
-| 1. `mail_send` 按 `message_id` 幂等 | `state.sent[message_id]` 回执表，重投回同一个 `external_id` / `sent_at`，不再发 |
-| 2. 未就绪要报错 | `mail_status.ready=false` 时 `mail_poll` / `mail_send` 直接回 `not_ready` 的 `isError` |
-| 3. `external_id` 非空 | `tg:<chat_id>:<message_id>`（入站 + 出站回执） |
-| 4. 游标只在 legion 落库后算数 | 见上一节：本地队 + seq 游标，`poll` 不推进、不删除 |
+| Inbound `from` | `<chat_id>@telegram.local` |
+| `external_id` (inbound and outbound receipt) | `tg:<chat_id>:<message_id>` |
+| `mail_identity` | `bot<bot id>` (e.g. `bot9137384654`) — the bot's Telegram id |
 
-## 已知限制 / 没做的
+## How it works
 
-- **`subject` 被忽略** —— Telegram 没有主题这个概念。
-- **出站附件走 `sendDocument`**（不区分图片/文件；图片也是文档）。
-- **多段发送的幂等**：一条消息 = 一段文字 + 若干文档，逐条发。中途崩了最坏会重复
-  已经发出去的那几条（至少一次）。只发文字（最常见）时是严格幂等的。
-- **入站附件**在 poller 收到时就换字节（`getFile` → 下载 → base64），单条 item 的附件
-  base64 总量上限 4 MiB，超了 / 下载失败 ⇒ 该附件走 `unavailable`（不整批失败）。
-- 只认 `message` 类 update（`edited_message` 等忽略，但会推进 offset）。
-
-## 测试
-
-```bash
-uv run pytest -q     # 50 条：store / telegram 错误映射 / poller / server 四工具
+```
+Telegram Bot API
+   │  getUpdates (long poll, 25 s) — a background thread inside the server
+   ▼
+background thread turns each message into an inbound item
+   │  downloads attachments right away (Telegram file ids expire)
+   ▼
+state.json: local queue (items numbered with seq = 1, 2, 3 …) + upstream offset + send receipts
+   │
+   │  mail_poll(cursor)  — pure memory + file, never touches the network
+   ▼
+legion — stores items, deduplicating on (channel, external_id)
+   │
+   │  next call passes back the cursor it has stored
+   ▼
+queue prunes everything with seq <= cursor
 ```
 
-另有 stdio 冒烟（起真进程、MCP ClientSession 走 `initialize` + `list_tools` + `call_tool`）：
-`uv run python tmp_stdio_probe.py`。
+### Why the cursor is a local number
 
-## 发布（PyPI）
+The cursor is **not** Telegram's `update_id`. It is the `seq` of the last item you have stored
+locally, as a decimal string.
 
-版本号的**单一真源是 `pyproject.toml`**（手动改，不用自动）。
+- The background poller acknowledges Telegram updates immediately (`update_id + 1`), but keeps the
+  content in its own queue first. That way, if legion crashes or restarts, calling `mail_poll` with
+  the same cursor replays the same items.
+- `mail_poll` never deletes anything. Only when legion passes back a cursor — meaning "I have this
+  stored" — are items at or below that cursor pruned.
+- `mail_poll` returns at most 50 items per call; `next_cursor` is the seq of the last item of that
+  batch (so a truncated batch continues from where it stopped).
+- If the queue is empty it answers immediately with `{"items": [], "next_cursor": <unchanged>}` —
+  it never blocks waiting for new mail.
+
+### State file
+
+`~/.legion-mail-telegram/state.json` (override with `LEGION_MAIL_TELEGRAM_STATE`):
+
+| Field | Meaning |
+|---|---|
+| `upstream_offset` | Next Telegram `update_id` to ask for |
+| `next_seq` | Last seq handed to a queued item |
+| `queue` | Items not yet confirmed stored by legion |
+| `sent` | `message_id → {external_id, sent_at}` receipts (last 2000 kept) |
+| `last_error` | Last polling error, `null` when healthy |
+
+Written atomically (temp file + rename). A corrupt file is moved aside to `state.json.corrupt`
+rather than being silently treated as empty.
+
+### Error mapping
+
+| Telegram reply | `kind` | `need` |
+|---|---|---|
+| 401 (token invalid or revoked) | `not_ready` | `reauth` |
+| 409 (another poller is consuming this bot's updates) | `fatal` | — |
+| 429 / 5xx / network error / timeout | `retryable` | — |
+| Other 4xx (chat not found, bot blocked, …) | `fatal` | — |
+
+Anything unrecognised becomes `fatal` (never silently `retryable`). If `TELEGRAM_BOT_TOKEN` is
+missing, `mail_status` reports `ready: false` with `need: "config"`, and `mail_poll` / `mail_send`
+answer `not_ready`.
+
+## Known limitations
+
+- **`subject` is ignored** — Telegram has no subject concept.
+- **Outgoing attachments go through `sendDocument`** — every file, images included, arrives as a
+  document rather than an inline photo.
+- **Multi-part sends are at-least-once** — one logical message is a text message plus N document
+  messages sent one after another. If the server dies midway, the already-sent parts may be sent
+  again on retry. Plain text messages are strictly idempotent.
+- **Incoming attachments are fetched at poll time** and capped at 4 MiB of base64 per inbound item.
+  Over the cap, or a failed download, marks that attachment `unavailable` (never the whole message).
+- **Only `message` updates are used** (`edited_message` and the like are ignored but do advance the
+  offset).
+
+## Development
 
 ```bash
-uv version 0.2.0            # 改 pyproject.toml + uv.lock（一条命令，别手改）
+uv sync --dev
+uv run pytest -q            # 51 tests: store / Telegram error mapping / poller / server tools
+TELEGRAM_BOT_TOKEN=123:abc uv run legion-mail-telegram   # run the stdio MCP server
+uv run python tmp_stdio_probe.py   # smoke test: real process, MCP handshake, list_tools, call_tool
+```
+
+Source layout:
+
+| File | Responsibility |
+|---|---|
+| `src/legion_mail_telegram/server.py` | The four tools, argument validation, MCP wiring |
+| `src/legion_mail_telegram/poller.py` | Background `getUpdates` thread, Telegram message → inbound item, attachment download |
+| `src/legion_mail_telegram/store.py` | `state.json`: queue, cursor, send receipt table |
+| `src/legion_mail_telegram/telegram.py` | Minimal Telegram Bot API client and error classification |
+| `src/legion_mail_telegram/__main__.py` | Entry point: start poller, run the stdio MCP server |
+| `tests/` | Unit tests, plus `tests/test_e2e_stub.py` (real HTTP against a local fake Telegram API) |
+
+## Publishing (PyPI)
+
+The version number has **one source of truth: `pyproject.toml`**. Bump it with `uv version`
+(which updates `uv.lock` too — do not edit by hand):
+
+```bash
+uv version 0.2.0
 git commit -am "chore: 0.2.0" && git push
 git tag v0.2.0 && git push origin v0.2.0
 ```
 
-两条 workflow，各管一段：
+Two workflows handle the rest:
 
-| workflow | 触发 | 干什么 |
+| Workflow | Trigger | What it does |
 |---|---|---|
-| `release.yaml` | push tag `v*`（+ 手工 `workflow_dispatch`） | test → build → `uv publish --dry-run`，**不发布** |
-| `publish.yaml` | Gitea Release `published`（只有这一个触发） | 版本闸 → build → `uv publish` |
+| `release.yaml` | push tag `v*` (and manual `workflow_dispatch`) | tests → build → `uv publish --dry-run`, **does not publish** |
+| `publish.yaml` | Gitea release `published` (the only trigger) | version gate → build → `uv publish` |
 
-顺序：**推 tag（预演绿）→ 在 Gitea 建 Release 并发布 → 真发**。
-`publish.yaml` 有一道**硬闸**：Release 的 tag（去掉 `v`）必须等于 `pyproject.toml` 的 version，
-不等就红在 build 之前（PyPI 版本不可撤回，别让它悄悄发错号）。
+Order: **push the tag (dry run goes green) → create and publish a Gitea release → the package is
+published**. `publish.yaml` has a hard gate: the release tag (without the leading `v`) must equal
+the version in `pyproject.toml`, or the job fails before building. Version numbers on PyPI cannot be
+taken back, so a typo must never reach a publish.
 
-凭据：组织级 secret `PIPY_TOKEN`（`tachikoma-big-family` 下共用）。
+Credential: organization secret `PIPY_TOKEN`.
