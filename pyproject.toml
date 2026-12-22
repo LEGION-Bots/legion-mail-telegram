@@ -4,13 +4,31 @@ version = "0.1.0"
 description = "Telegram bot as a mail channel for legion — an MCP server"
 readme = "README.md"
 authors = [
-    { name = "dengxuan", email = "kaluluosi@gmail.com" },
+    { name = "kaluluosi", email = "kaluluosi@gmail.com" },
+]
+keywords = ["mcp", "model-context-protocol", "telegram", "bot", "mail", "legion"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Communications :: Chat",
+    "Topic :: Internet",
 ]
 requires-python = ">=3.11"
 dependencies = [
     "httpx>=0.29.0",
     "mcp>=2.4.0",
 ]
+
+[project.urls]
+Homepage = "https://www.digitego.cn"
+Repository = "https://github.com/LEGION-Bots/legion-mail-telegram"
+Issues = "https://github.com/LEGION-Bots/legion-mail-telegram/issues"
 
 [project.scripts]
 legion-mail-telegram = "legion_mail_telegram.__main__:main"
