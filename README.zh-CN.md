@@ -4,6 +4,8 @@
 
 [English](README.md) | 中文
 
+[![在 legion 中安装](https://img.shields.io/badge/%E5%9C%A8%20legion%20%E4%B8%AD%E5%AE%89%E8%A3%85-blue)](legion://mcp/install?json=%7B%22mcpServers%22%3A%7B%22telegram%22%3A%7B%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22legion-mail-telegram%22%5D%2C%22env%22%3A%7B%22TELEGRAM_BOT_TOKEN%22%3A%221234567890%3AAA-your-bot-token%22%7D%7D%7D%7D)
+
 `legion-mail-telegram` 是一个很小的 MCP server（stdio）。在 legion 的 MCP 设置里装上它、填一个
 Telegram bot token，legion 里就多了一条 `telegram` 通道：别人发给这个 bot 的消息会变成进来的信，
 回信则通过同一个 bot 发回去。

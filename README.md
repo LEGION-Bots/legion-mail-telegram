@@ -4,6 +4,8 @@
 
 English | [中文](README.zh-CN.md)
 
+[![Install in legion](https://img.shields.io/badge/Install%20in%20legion-blue)](legion://mcp/install?json=%7B%22mcpServers%22%3A%7B%22telegram%22%3A%7B%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22legion-mail-telegram%22%5D%2C%22env%22%3A%7B%22TELEGRAM_BOT_TOKEN%22%3A%221234567890%3AAA-your-bot-token%22%7D%7D%7D%7D)
+
 `legion-mail-telegram` is a small MCP server (stdio). Installed in legion's MCP settings with a
 Telegram bot token, it shows up in legion as a `telegram` channel: messages people send to your bot
 become incoming mail, and replies go back out through the same bot.
