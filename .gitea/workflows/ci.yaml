@@ -9,6 +9,7 @@ name: ci
 
 on:
   push:
+    branches: [main]   # 只跟 main；tag 由 release.yaml 管，别推个 tag 就再跑一遍
   pull_request:
 
 concurrency:
