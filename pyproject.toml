@@ -1,7 +1,7 @@
 [project]
 name = "legion-mail-telegram"
 version = "0.1.0"
-description = "Telegram Bot 作为 legion 的一条 MCP 投递通道（legion-mail 契约 #1229）"
+description = "Telegram bot as a mail channel for legion — an MCP server"
 readme = "README.md"
 authors = [
     { name = "dengxuan", email = "kaluluosi@gmail.com" },
