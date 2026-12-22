@@ -1,6 +1,6 @@
 [project]
 name = "legion-mail-telegram"
-version = "0.1.1"
+version = "0.1.2"
 description = "Telegram bot as a mail channel for legion — an MCP server"
 readme = "README.md"
 license = "MIT"
