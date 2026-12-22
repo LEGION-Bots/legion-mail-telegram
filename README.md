@@ -80,3 +80,26 @@ uv run pytest -q     # 50 条：store / telegram 错误映射 / poller / server 
 
 另有 stdio 冒烟（起真进程、MCP ClientSession 走 `initialize` + `list_tools` + `call_tool`）：
 `uv run python tmp_stdio_probe.py`。
+
+## 发布（PyPI）
+
+版本号的**单一真源是 `pyproject.toml`**（手动改，不用自动）。
+
+```bash
+uv version 0.2.0            # 改 pyproject.toml + uv.lock（一条命令，别手改）
+git commit -am "chore: 0.2.0" && git push
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+两条 workflow，各管一段：
+
+| workflow | 触发 | 干什么 |
+|---|---|---|
+| `release.yaml` | push tag `v*`（+ 手工 `workflow_dispatch`） | test → build → `uv publish --dry-run`，**不发布** |
+| `publish.yaml` | Gitea Release `published`（只有这一个触发） | 版本闸 → build → `uv publish` |
+
+顺序：**推 tag（预演绿）→ 在 Gitea 建 Release 并发布 → 真发**。
+`publish.yaml` 有一道**硬闸**：Release 的 tag（去掉 `v`）必须等于 `pyproject.toml` 的 version，
+不等就红在 build 之前（PyPI 版本不可撤回，别让它悄悄发错号）。
+
+凭据：组织级 secret `PIPY_TOKEN`（`tachikoma-big-family` 下共用）。
